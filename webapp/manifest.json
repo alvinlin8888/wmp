@@ -1,11 +1,11 @@
 {
-    "name": "Where’s My Pet",
+    "name": "寵物迷蹤 Where's My Pet",
     "short_name": "WMP",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FDFAF2",
     "theme_color": "#FDFAF2",
-    "description": "Game - Where’s My Pet",
+    "description": "融合數獨、掃雷、meowdoku之運用邏輯線索尋找寵物的益智解謎遊戲，獨創多人連線同遊、魔王六邊棋盤、完整技巧教學、每日不同關卡、世界排名賽等你來挑戰。",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
