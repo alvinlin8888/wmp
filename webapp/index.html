@@ -13,6 +13,14 @@
     the `--base-href` argument provided to `flutter build`.
   -->
   <base href="/wmp/webapp/">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GQEKSX0EE4"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-GQEKSX0EE4');
+  </script>
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
@@ -154,6 +162,85 @@
           </section>
         </main>`;
     } else {
+      // Workaround for Flutter 3.41 CanvasKit CPU-only fallback (webGLVersion == -1,
+      // common in Linux VMs or WebGL-disabled browsers): CanvasKit's
+      // MakeLazyImageFromTextureSource only creates WebGL textures and draws blank on
+      // software surfaces. When WebGL is unavailable, rasterize DOM image sources into
+      // CPU RGBA pixels via CanvasKit.MakeImage so all assets render normally.
+      (function () {
+        function hasWebGL() {
+          try {
+            const c = document.createElement('canvas');
+            return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+          } catch (_) {
+            return false;
+          }
+        }
+        if (hasWebGL()) return;
+
+        function patchCpuCanvasKit(ck) {
+          if (!ck || ck.__wmpCpuImagePatched || typeof ck.MakeImage !== 'function') {
+            return ck;
+          }
+          const original = ck.MakeLazyImageFromTextureSource;
+          if (typeof original !== 'function') return ck;
+          ck.__wmpCpuImagePatched = true;
+          ck.MakeLazyImageFromTextureSource = function (src, info, isPremul) {
+            try {
+              const width = Math.round(
+                (info && info.width) ||
+                  (src && (src.displayWidth || src.naturalWidth || src.videoWidth || src.width)) ||
+                  0
+              );
+              const height = Math.round(
+                (info && info.height) ||
+                  (src && (src.displayHeight || src.naturalHeight || src.videoHeight || src.height)) ||
+                  0
+              );
+              if (width > 0 && height > 0) {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                if (ctx) {
+                  ctx.drawImage(src, 0, 0, width, height);
+                  const pixels = ctx.getImageData(0, 0, width, height).data;
+                  const img = ck.MakeImage(
+                    {
+                      width: width,
+                      height: height,
+                      alphaType: ck.AlphaType.Unpremul,
+                      colorType: ck.ColorType.RGBA_8888,
+                      colorSpace: ck.ColorSpace.SRGB,
+                    },
+                    pixels,
+                    width * 4
+                  );
+                  if (img) return img;
+                }
+              }
+            } catch (err) {
+              console.warn('[WMP] CPU-only image raster fallback failed:', err);
+            }
+            return original.call(this, src, info, isPremul);
+          };
+          console.info('[WMP] WebGL unavailable; enabled CanvasKit CPU-only image raster patch.');
+          return ck;
+        }
+
+        let currentCanvasKit;
+        Object.defineProperty(window, 'flutterCanvasKit', {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            return currentCanvasKit;
+          },
+          set: function (value) {
+            currentCanvasKit = patchCpuCanvasKit(value);
+          },
+        });
+      })();
+
       const bootstrap = document.createElement('script');
       bootstrap.src = 'flutter_bootstrap.js';
       bootstrap.async = true;
