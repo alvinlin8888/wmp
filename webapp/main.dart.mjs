@@ -495,6 +495,7 @@ class CompiledApp {
       _1543: (x0,x1,x2) => globalThis.firebase_firestore.connectFirestoreEmulator(x0,x1,x2),
       _1562: x0 => x0.commit(),
       _1563: (x0,x1) => x0.delete(x1),
+      _1565: (x0,x1,x2) => x0.set(x1,x2),
       _1566: x0 => globalThis.firebase_firestore.deleteDoc(x0),
       _1567: x0 => globalThis.firebase_firestore.getDoc(x0),
       _1568: x0 => globalThis.firebase_firestore.getDocFromServer(x0),
